@@ -1,0 +1,27 @@
+PROJE MIMARI RAPORU - MULTI-TENANT SAAS PLATFORMU
+
+1. PROJE OZETI
+Bu calisma, modern yazilim mimarisi prensiplerine (Multi-tenancy, Polyglot Persistence, Rate Limiting) dayali bir SaaS altyapisidir. 
+
+2. VERITABANI MIMARISI VE SECIM NEDENLERI
+
+2.1 MongoDB (Ana Veri Deposu)
+- Kullanim: Kiraci bilgileri, API anahtarlari, faturalar.
+- Neden: Esnek sema yapisi ve JSON uyumu sayesinde SaaS verilerini hizli yonetir.
+
+2.2 Redis (Hiz ve Guvenlik)
+- Kullanim: Rate Limiting (Istek sinirlama) ve Kara Liste.
+- Neden: Bellek ici (In-memory) calisarak milisaniyeler icinde guvenlik kontrolu yapar.
+
+2.3 ScyllaDB (Metrik Deposu)
+- Kullanim: API cagri loglari ve devasa metrik verileri.
+- Neden: Dunyanin en hizli yazma kapasitesine sahip veritabanlarindan biridir, yuk altinda donmaz.
+
+3. SISTEMIN AVANTAJLARI
+- Veri Izolasyonu: Her kiraci sadece kendi verisini gorur.
+- Otomatik Faturalandirma: API kullanimina gore otomatik fatura uretir.
+- Noisy Neighbor Korumasi: Sistemi yoran kiracilar otomatik tespit edilir.
+
+4. GUVENLIK
+- API Key'ler SHA-256 ile hashlenerek korunur.
+- Tum admin ve API yollari yetkilendirme katmanindan gecer.

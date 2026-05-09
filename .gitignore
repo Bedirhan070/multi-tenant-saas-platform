@@ -1,0 +1,12 @@
+node_modules/
+**/node_modules/
+.env
+**/.env
+dist/
+**/dist/
+*.log
+.DS_Store
+mongo-data/
+scylla-data/
+.vscode/
+.idea/

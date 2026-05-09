@@ -1,0 +1,101 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: saas-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ./init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - saas-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: saas-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - saas-network
+
+  scylladb:
+    image: scylladb/scylla:latest
+    container_name: saas-scylladb
+    ports:
+      - "9042:9042"
+    volumes:
+      - ./init-scylla.cql:/init-scylla.cql
+    command: ["--smp", "1", "--memory", "1G", "--overprovisioned", "1"]
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe keyspaces'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - saas-network
+
+  backend:
+    build: 
+      context: ./backend
+    container_name: saas-backend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    depends_on:
+      mongodb:
+        condition: service_started
+      redis:
+        condition: service_started
+      scylladb:
+        condition: service_healthy
+    environment:
+      - MONGO_URL=mongodb://mongodb:27017/saas_platform
+      - REDIS_URL=redis://redis:6379
+      - SCYLLA_HOST=scylladb
+      - SCYLLA_KEYSPACE=metrics
+      - PORT=3000
+    networks:
+      - saas-network
+
+  billing-worker:
+    build:
+      context: ./billing-worker
+    container_name: saas-billing-worker
+    volumes:
+      - ./billing-worker:/app
+      - /app/node_modules
+    depends_on:
+      mongodb:
+        condition: service_started
+      scylladb:
+        condition: service_healthy
+    environment:
+      - MONGO_URL=mongodb://mongodb:27017/saas_platform
+      - SCYLLA_HOST=scylladb
+    networks:
+      - saas-network
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: saas-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - saas-network
+
+networks:
+  saas-network:
+    driver: bridge
+
+volumes:
+  mongo-data:

@@ -1,0 +1,64 @@
+### Variables
+@baseUrl = http://localhost:3000
+@adminToken = platform-admin-token
+
+### 1. Health Check
+GET {{baseUrl}}/health
+
+### 2. Create a New Tenant (Pro)
+# @name createTenant
+POST {{baseUrl}}/admin/tenants
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Acme Corp",
+  "slug": "acme-corp",
+  "plan": "pro",
+  "contact": {
+    "name": "John Doe",
+    "email_hash": "hashed_email",
+    "phone_hash": "hashed_phone"
+  },
+  "billing": {
+    "vkn": "1234567890",
+    "billing_email": "billing@acme.com"
+  }
+}
+
+### 3. Create API Key for Tenant
+# Replace {{tenantId}} with the id from the previous response
+@tenantId = TEN-PRO
+POST {{baseUrl}}/admin/tenants/{{tenantId}}/keys
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Production Key",
+  "scopes": ["read", "write"]
+}
+
+### 4. Test Tenant API (Success)
+# Replace {{apiKey}} with the plaintext_key from previous response
+@apiKey = sk_test_ten-pro_12345
+GET {{baseUrl}}/api/v1/contacts
+X-API-Key: {{apiKey}}
+
+### 5. Create Contact (Tenant Data)
+POST {{baseUrl}}/api/v1/contacts
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "name": "Jane Smith",
+  "email": "jane@example.com"
+}
+
+### 6. Test Rate Limit
+# Run this multiple times quickly
+GET {{baseUrl}}/api/v1/contacts
+X-API-Key: {{apiKey}}
+
+### 7. Get Tenant Usage
+GET {{baseUrl}}/admin/tenants/{{tenantId}}/usage
+Authorization: Bearer {{adminToken}}
